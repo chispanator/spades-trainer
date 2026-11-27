@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // The Netlify CLI copies the built site and its own plugins in here on
+    // deploy. Linting a few thousand minified chunks buries the real errors.
+    ".netlify/**",
   ]),
 ]);
 

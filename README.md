@@ -358,3 +358,32 @@ app/page.tsx     wiring and turn timing
 ```
 
 Everything runs in the browser; there is no backend and no network call.
+
+## Scorepad
+
+For spades played with real cards, where the app is only keeping score.
+
+Each hand records **every player's bid and every player's tricks**, not just the
+team totals. That is what settles a nil: a team total cannot say whether the nil
+bidder was the one who took the trick. Nils are then reported by name on the
+sheet — "Mom nil made", "Mom nil bust".
+
+Scoring runs on the same `scoreTeamHand` as the playable games, so a hand scored
+on the sofa comes out identical to the same hand scored inside the app.
+
+**Bags are a house rule**, chosen per game:
+
+- **Counted only** (the default) — a bag scores nothing, it just goes on the
+  tally, and the tenth still costs 100. Hands stay round.
+- **Worth +1 each** — the textbook rule.
+
+The default exists because the textbook rule hides the bag inside the score. A
+busted nil beside a made four is −60 and one bag, but the rule reports it as
+−59, which reads like a side carrying nine bags. Counting them separately keeps
+the hand round and puts the bags in their own column, where you can watch them
+climb toward the hundred.
+
+The sheet recomputes from the hands on every render rather than accumulating, so
+correcting a hand entered three rounds ago repairs the running totals and the
+bag rollovers behind it. Games are kept on the device, so an evening cut short
+can be finished later.

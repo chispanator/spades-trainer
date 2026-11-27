@@ -4,16 +4,15 @@ import Link from 'next/link';
 import { useState } from 'react';
 
 const MODES = [
-  { key: 'trainer', href: '/', label: 'Spadework', blurb: 'Drill alone and get graded' },
-  { key: 'table', href: '/table', label: 'Round the Table', blurb: 'One phone, the whole family' },
+  { key: 'trainer', href: '/', label: 'Spadework', short: 'Trainer', blurb: 'Drill alone, get graded' },
+  { key: 'table', href: '/table', label: 'Round the Table', short: 'Table', blurb: 'One phone, no cards' },
+  { key: 'scorepad', href: '/scorepad', label: 'Scorepad', short: 'Scorepad', blurb: 'Real cards, keep score' },
 ] as const;
 
 type ModeKey = (typeof MODES)[number]['key'];
 
 /**
- * Moves between the two apps. Both were previously reachable only through a
- * small line of grey text, which is a poor way to advertise half of what is
- * here.
+ * Moves between the three apps, none of which would be found otherwise.
  *
  * `guard` is the sentence to show before leaving a game in progress: nothing is
  * stored on a server, so walking away really does end the hand.
@@ -28,7 +27,7 @@ export function ModeSwitch({
   size?: 'full' | 'compact';
 }) {
   const [confirming, setConfirming] = useState<string | null>(null);
-  const other = MODES.find((m) => m.key !== current)!;
+  const others = MODES.filter((m) => m.key !== current);
 
   if (confirming) {
     return (
@@ -55,26 +54,37 @@ export function ModeSwitch({
 
   if (size === 'compact') {
     const className =
-      'inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-xs font-medium transition hover:bg-white/20';
-    return guard ? (
-      <button type="button" onClick={() => setConfirming(other.href)} className={className}>
-        <span aria-hidden>⇄</span> {other.label}
-      </button>
-    ) : (
-      <Link href={other.href} className={className}>
-        <span aria-hidden>⇄</span> {other.label}
-      </Link>
+      'inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-1.5 text-xs font-medium transition hover:bg-white/20';
+    return (
+      <span className="flex flex-wrap items-center gap-1.5">
+        {others.map((m) =>
+          guard ? (
+            <button
+              key={m.key}
+              type="button"
+              onClick={() => setConfirming(m.href)}
+              className={className}
+            >
+              <span aria-hidden>⇄</span> {m.short}
+            </button>
+          ) : (
+            <Link key={m.key} href={m.href} className={className}>
+              <span aria-hidden>⇄</span> {m.short}
+            </Link>
+          )
+        )}
+      </span>
     );
   }
 
   return (
-    <div className="grid grid-cols-2 gap-2 rounded-2xl bg-white/5 p-2 ring-1 ring-white/10">
+    <div className="grid grid-cols-3 gap-1.5 rounded-2xl bg-white/5 p-2 ring-1 ring-white/10">
       {MODES.map((m) => {
         const isCurrent = m.key === current;
         const inner = (
           <>
-            <span className="text-sm font-semibold">{m.label}</span>
-            <span className="text-[11px] text-[color:var(--muted)]">{m.blurb}</span>
+            <span className="text-xs font-semibold leading-tight">{m.label}</span>
+            <span className="text-[10px] leading-tight text-[color:var(--muted)]">{m.blurb}</span>
           </>
         );
         const className = `flex flex-col items-center gap-0.5 rounded-xl px-3 py-2.5 text-center transition ${
@@ -85,8 +95,8 @@ export function ModeSwitch({
         if (isCurrent) {
           return (
             <span key={m.key} className={className} aria-current="page">
-              <span className="text-sm font-semibold">{m.label}</span>
-              <span className="text-[11px] text-black/60">{m.blurb}</span>
+              <span className="text-xs font-semibold leading-tight">{m.label}</span>
+              <span className="text-[10px] leading-tight text-black/60">{m.blurb}</span>
             </span>
           );
         }
