@@ -29,6 +29,19 @@ export interface ScorepadHand {
   bids: number[];
   /** By seat. Must total 13. */
   tricks: number[];
+  /**
+   * By seat: the nil was called blind, before the player looked at their hand.
+   * Only meaningful where the bid is nil. Absent on hands saved before blind
+   * nil existed, which is the same as nobody having called one.
+   */
+  blind?: boolean[];
+}
+
+/** A nil called blind is worth double, either way it goes. */
+export const BLIND_NIL_BONUS = 100;
+
+export function isBlindNil(hand: ScorepadHand, seat: Seat): boolean {
+  return hand.bids[seat] === NIL && Boolean(hand.blind?.[seat]);
 }
 
 /**
@@ -63,7 +76,7 @@ export function bagRuleOf(game: ScorepadGame): BagRule {
 }
 
 export function emptyHand(): ScorepadHand {
-  return { bids: [1, 1, 1, 1], tricks: [0, 0, 0, 0] };
+  return { bids: [1, 1, 1, 1], tricks: [0, 0, 0, 0], blind: [false, false, false, false] };
 }
 
 export function newGame(
@@ -121,7 +134,7 @@ export interface TeamHandLine {
   /** Everything above, added up. */
   handScore: number;
   made: boolean;
-  nils: { name: string; made: boolean }[];
+  nils: { name: string; made: boolean; blind: boolean }[];
   runningScore: number;
   /** Bags on the books after this hand, having rolled over at ten. */
   runningBags: number;
@@ -153,11 +166,24 @@ export function scoreTeamLine(
 ): Omit<TeamHandLine, 'runningScore' | 'runningBags'> & { bagsAfter: number } {
   const s = scoreTeamHand(TEAM_SEATS[team], hand.bids, hand.tricks, bagsBefore);
 
-  const nilPoints = s.nilResults.reduce((n, r) => n + (r.made ? 100 : -100), 0);
+  const baseNilPoints = s.nilResults.reduce((n, r) => n + (r.made ? 100 : -100), 0);
   const penaltyPoints = -100 * s.bagPenalties;
   // Whatever is left once nils, bags and penalties are accounted for is the
   // contract itself - shown on its own so a set is obvious at a glance.
-  const contractPoints = s.score - nilPoints - s.bagsEarned - penaltyPoints;
+  const contractPoints = s.score - baseNilPoints - s.bagsEarned - penaltyPoints;
+
+  /*
+   * The shared engine scores every nil at 100 because the games it drives do
+   * not offer a blind one. Doubling it here keeps that engine untouched, and a
+   * busted blind nil still feeds its tricks to the partner's contract exactly
+   * as an ordinary one does.
+   */
+  const blindExtra = s.nilResults.reduce(
+    (n, r) =>
+      isBlindNil(hand, r.seat) ? n + (r.made ? BLIND_NIL_BONUS : -BLIND_NIL_BONUS) : n,
+    0
+  );
+  const nilPoints = baseNilPoints + blindExtra;
 
   // Under the tally rule the bag earns no point, so the hand stays a round
   // number and the bag shows up only in its own column.
@@ -174,7 +200,11 @@ export function scoreTeamLine(
     penaltyPoints,
     handScore,
     made: s.madeContract,
-    nils: s.nilResults.map((r) => ({ name: seatName(game, r.seat), made: r.made })),
+    nils: s.nilResults.map((r) => ({
+      name: seatName(game, r.seat),
+      made: r.made,
+      blind: isBlindNil(hand, r.seat),
+    })),
     bagsAfter: s.bagsAfter,
   };
 }

@@ -106,7 +106,7 @@ export function ScoreSheet({
                                 : 'bg-rose-400/20 text-rose-200'
                             }`}
                           >
-                            {n.name} nil {n.made ? 'made' : 'bust'}
+                            {n.name} {n.blind ? 'blind nil' : 'nil'} {n.made ? 'made' : 'bust'}
                           </span>
                         ))}
                       </span>

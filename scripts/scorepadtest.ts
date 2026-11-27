@@ -20,7 +20,10 @@ function check(ok: boolean, label: string, detail = '') {
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${label}${detail ? '  — ' + detail : ''}`);
 }
 
-function gameWith(hands: { bids: number[]; tricks: number[] }[], bagRule: BagRule = 'point'): ScorepadGame {
+function gameWith(
+  hands: { bids: number[]; tricks: number[]; blind?: boolean[] }[],
+  bagRule: BagRule = 'point'
+): ScorepadGame {
   const g = newGame(DEFAULT_TEAMS, 500, bagRule);
   g.hands = hands;
   return g;
@@ -176,6 +179,43 @@ console.log('\n--- bags counted only, which keeps hands round ---');
     'running total has no bag dust on the end',
     String(board.totals[0])
   );
+}
+
+console.log('\n--- blind nil, which is worth double either way ---');
+{
+  const bids = [0, 3, 4, 3];
+  const sighted = { bids, tricks: [0, 3, 5, 5] };
+  const blindMade = { ...sighted, blind: [true, false, false, false] };
+
+  const a = computeScoreboard(gameWith([sighted], 'tally')).lines[0].teams[0];
+  const b = computeScoreboard(gameWith([blindMade], 'tally')).lines[0].teams[0];
+  check(a.nilPoints === 100, 'an ordinary made nil is 100', String(a.nilPoints));
+  check(b.nilPoints === 200, 'called blind it is 200', String(b.nilPoints));
+  check(b.handScore - a.handScore === 100, 'which is the only difference', String(b.handScore - a.handScore));
+  check(b.nils[0].blind === true, 'and the sheet knows it was blind');
+  check(a.nils[0].blind === false, 'while the ordinary one is not');
+}
+{
+  // Busted blind nil: -200, and its tricks still feed the partner's contract.
+  const hand = { bids: [0, 3, 4, 3], tricks: [1, 3, 4, 5], blind: [true, false, false, false] };
+  const l = computeScoreboard(gameWith([hand], 'tally')).lines[0].teams[0];
+  check(l.nilPoints === -200, 'a busted blind nil is -200', String(l.nilPoints));
+  check(l.took === 5, "its trick still counts toward the partner's contract", String(l.took));
+  check(l.contractPoints === 40, 'so the 4 is still made');
+  check(l.handScore === -160, 'leaving -160 under the tally rule', String(l.handScore));
+  check(l.nils[0].made === false && l.nils[0].blind, 'recorded as a busted blind nil');
+}
+{
+  // The flag only means anything on a nil bid.
+  const hand = { bids: [4, 3, 3, 3], tricks: [4, 3, 3, 3], blind: [true, false, false, false] };
+  const l = computeScoreboard(gameWith([hand], 'tally')).lines[0].teams[0];
+  check(l.nilPoints === 0 && l.handScore === 70, 'a blind flag on a bid of 4 changes nothing', String(l.handScore));
+}
+{
+  // Hands saved before blind nil existed carry no flag at all.
+  const l = computeScoreboard(gameWith([{ bids: [0, 3, 4, 3], tricks: [0, 3, 5, 5] }], 'tally'))
+    .lines[0].teams[0];
+  check(l.nilPoints === 100, 'a hand with no blind field scores as an ordinary nil');
 }
 
 console.log(failures === 0 ? '\nALL CHECKS PASSED' : `\n${failures} CHECK(S) FAILED`);

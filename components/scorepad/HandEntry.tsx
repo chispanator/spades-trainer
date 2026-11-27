@@ -78,14 +78,36 @@ export function HandEntry({
   onDelete?: () => void;
   onCancel: () => void;
 }) {
-  const [hand, setHand] = useState<ScorepadHand>(
-    initial ? { bids: [...initial.bids], tricks: [...initial.tricks] } : emptyHand()
+  const [hand, setHand] = useState<ScorepadHand>(() =>
+    initial
+      ? {
+          bids: [...initial.bids],
+          // Copied explicitly: dropping it here would quietly turn a saved
+          // blind nil back into an ordinary one, a hundred points adrift.
+          blind: [...(initial.blind ?? [false, false, false, false])],
+          tricks: [...initial.tricks],
+        }
+      : emptyHand()
   );
 
+  const blind = hand.blind ?? [false, false, false, false];
+
   const set = (key: 'bids' | 'tricks', seat: Seat, v: number) => {
-    const next = { bids: [...hand.bids], tricks: [...hand.tricks] };
+    const next: ScorepadHand = {
+      bids: [...hand.bids],
+      tricks: [...hand.tricks],
+      blind: [...blind],
+    };
     next[key][seat] = v;
+    // A bid that is no longer nil cannot be a blind one.
+    if (key === 'bids' && v !== NIL) next.blind![seat] = false;
     setHand(next);
+  };
+
+  const toggleBlind = (seat: Seat) => {
+    const nextBlind = [...blind];
+    nextBlind[seat] = !nextBlind[seat];
+    setHand({ bids: [...hand.bids], tricks: [...hand.tricks], blind: nextBlind });
   };
 
   const taken = hand.tricks.reduce((n, t) => n + t, 0);
@@ -142,6 +164,20 @@ export function HandEntry({
                       onChange={(v) => set('tricks', seat, v)}
                     />
                   </div>
+                  {hand.bids[seat] === NIL && (
+                    <button
+                      type="button"
+                      onClick={() => toggleBlind(seat)}
+                      aria-pressed={blind[seat]}
+                      className={`mt-1.5 w-full rounded-lg px-2 py-1.5 text-xs font-medium transition ${
+                        blind[seat]
+                          ? 'bg-[color:var(--accent)] text-black'
+                          : 'bg-white/10 hover:bg-white/20'
+                      }`}
+                    >
+                      {blind[seat] ? 'Blind nil — 200 either way' : 'Called it blind?'}
+                    </button>
+                  )}
                 </div>
               ))}
           </div>
@@ -174,7 +210,7 @@ export function HandEntry({
                 {preview[t].nils.map((n) => (
                   <span key={n.name} className={n.made ? ' text-emerald-300' : ' text-rose-300'}>
                     {' '}
-                    · {n.name} nil {n.made ? 'made' : 'bust'}
+                    · {n.name} {n.blind ? 'blind nil' : 'nil'} {n.made ? 'made' : 'bust'}
                   </span>
                 ))}
               </p>

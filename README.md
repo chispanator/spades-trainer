@@ -371,6 +371,10 @@ sheet — "Mom nil made", "Mom nil bust".
 Scoring runs on the same `scoreTeamHand` as the playable games, so a hand scored
 on the sofa comes out identical to the same hand scored inside the app.
 
+Nil can be called **blind** — bid before looking at the hand, worth 200 either
+way. The toggle only appears once a player's bid is nil, and a busted blind nil
+still feeds its tricks to the partner's contract exactly as an ordinary one does.
+
 **Bags are a house rule**, chosen per game:
 
 - **Counted only** (the default) — a bag scores nothing, it just goes on the
